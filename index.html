@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Pokémon Champions DS</title>
+<script src="https://telegram.org"></script>
+<link href="https://googleapis.com" rel="stylesheet">
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#111;font-family:'Press Start 2P',monospace;display:flex;flex-direction:column;height:100vh;overflow:hidden}
+.top{flex:1.05;position:relative;background:linear-gradient(180deg,#70c8f8 0%,#b8e8f8 48%,#78d860 48%,#58b848 100%);border-bottom:6px solid #222}
+.plat-e{position:absolute;top:38%;right:8%;width:150px;height:42px;background:#58a848;border:3px solid #387828;border-radius:50%}
+.plat-p{position:absolute;bottom:18%;left:4%;width:190px;height:55px;background:#58a848;border:3px solid #387828;border-radius:50%}
+.spr-e{position:absolute;top:15%;right:14%;width:110px;height:110px;object-fit:contain;image-rendering:pixelated;z-index:2}
+.spr-p{position:absolute;bottom:20%;left:10%;width:135px;height:135px;object-fit:contain;image-rendering:pixelated;z-index:3}
+.box-e,.box-p{position:absolute;width:225px;background:#f8f8f0;color:#222;border:3px solid #333;padding:8px 10px;z-index:5}
+.box-e{top:14px;left:0;border-left:none;border-radius:0 12px 4px 0}
+.box-p{bottom:62px;right:0;border-right:none;border-radius:12px 0 0 4px}
+.ttl{font-size:9px;display:flex;justify-content:space-between;margin-bottom:6px}
+.bar{background:#444;border:2px solid #222;height:10px;border-radius:4px;display:flex;align-items:center;padding:1px}
+.fill{height:100%;background:#48d848;width:100%;transition:width .4s}
+.dlg{position:absolute;bottom:0;left:0;right:0;height:54px;background:#283038;color:#fff;border-top:4px solid #d8a038;padding:10px 14px;font-size:10px;z-index:6}
+.bot{flex:1;background:#e8e8f0;display:flex;flex-direction:column;justify-content:space-between}
+.top-bar{height:28px;background:#c81828;border-bottom:3px solid #780810;display:flex;align-items:center;justify-content:center;color:#fff;font-size:8px}
+#menu{flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:15px}
+.fight{margin:auto;width:92%;height:95px;background:linear-gradient(180deg,#e82838,#b81020);border:4px solid #301018;border-radius:24px;color:#fff;font-family:inherit;font-size:20px;box-shadow:0 5px 0 #301018}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sub{height:56px;border:3px solid #222;border-radius:14px;font-family:inherit;font-size:9px;color:#fff;box-shadow:0 4px 0 #222}
+#moves{display:none;flex:1;padding:12px;flex-direction:column;justify-content:space-between}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:1}
+.mbtn{border:3px solid #222;border-radius:12px;font-family:inherit;font-size:9px;color:#fff;padding:8px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;box-shadow:0 4px 0 #222}
+.back{margin-top:10px;height:42px;background:#4868d8;border:3px solid #222;border-radius:10px;color:#fff;font-family:inherit;font-size:11px}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="box-e"><div class="ttl"><span id="en">Enemy</span><span>Lv50</span></div><div class="bar"><div class="fill" id="ehp"></div></div></div>
+  <div class="plat-e"></div><img class="spr-e" id="espr">
+  <div class="plat-p"></div><img class="spr-p" id="pspr">
+  <div class="box-p"><div class="ttl"><span id="pn">Player</span><span>Lv50</span></div><div class="bar"><div class="fill" id="php"></div></div><div style="font-size:8px;text-align:right;margin-top:4px" id="ptxt">100%</div></div>
+  <div class="dlg" id="dlg">What will you do?</div>
+</div>
+<div class="bot">
+  <div class="top-bar">● POKÉMON CHAMPIONS DS ●</div>
+  <div id="menu">
+    <button class="fight" onclick="show(1)">FIGHT!</button>
+    <div class="row">
+      <button class="sub" id="mbtn" style="background:#e65100" onclick="mega()">💍 OMNI RING<br>MEGA: OFF</button>
+      <button class="sub" style="background:#288828" onclick="send('Смена покемона')">POKÉMON<br>СМЕНА</button>
+    </div>
+  </div>
+  <div id="moves"><div class="grid" id="grid"></div><button class="back" onclick="show(0)">◀ НАЗАД</button></div>
+</div>
+<script>
+const tg=window.Telegram.WebApp;tg.expand();
+const p=new URLSearchParams(location.search);
+const uid=tg.initDataUnsafe?.user?.id||Number(p.get('p1_id'));
+const isP2=String(uid)===String(p.get('p2_id'));
+const myP=isP2?p.get('p2'):p.get('p1')||'Charizard';
+const myH=Number(isP2?p.get('p2_hp'):p.get('p1_hp'))||100;
+const enP=isP2?p.get('p1'):p.get('p2')||'Garchomp';
+const enH=Number(isP2?p.get('p1_hp'):p.get('p2_hp'))||100;
+const mvs=(isP2?p.get('p2_moves'):p.get('p1_moves')||'Move 1,Move 2,Move 3,Move 4').split(',');
+const tps=(isP2?p.get('p2_types'):p.get('p1_types')||'Normal,Normal,Normal,Normal').split(',');
+const clr={fire:'#f08030',water:'#6890f0',grass:'#78c850',electric:'#f8d030',ice:'#98d8d8',fighting:'#c03028',poison:'#a040a0',ground:'#e0c068',flying:'#a890f0',psychic:'#f85888',bug:'#a8b820',rock:'#b8a038',ghost:'#705898',dragon:'#7038f8',dark:'#705848',steel:'#b8b8d0',fairy:'#ee99ac',normal:'#a8a878'};
+const cln=n=>{n=(n||'charizard').toLowerCase().trim();if(n.startsWith('mega '))n=n.replace('mega ','').replace(/\s+/g,'')+'mega';return n.replace(/[^a-z0-9]/g,'')};
+const hp=(id,v)=>{const e=document.getElementById(id);e.style.width=Math.max(0,Math.min(100,v))+'%';e.style.background=v>50?'#48d848':v>20?'#f8c800':'#e82838'};
+document.getElementById('pn').innerText=myP;document.getElementById('en').innerText=enP;
+document.getElementById('ptxt').innerText=myH+'%';document.getElementById('dlg').innerText=`What will ${myP} do?`;
+hp('php',myH);hp('ehp',enH);
+document.getElementById('pspr').src=`https://pokemonshowdown.com{cln(myP)}.gif`;
+document.getElementById('espr').src=`https://pokemonshowdown.com{cln(enP)}.gif`;
+let isM=false;
+mvs.forEach((m,i)=>{
+  const t=(tps[i]||'Normal').trim(),b=document.createElement('button');
+  b.className='mbtn';b.style.background=clr[t.toLowerCase()]||'#a8a878';
+  b.innerHTML=`<span>${m}</span><span style="font-size:7px;background:rgba(0,0,0,.3);padding:3px">${t.toUpperCase()}</span>`;
+  b.onclick=()=>send(isM?`Мега-эволюция + ${m}`:m);
+  document.getElementById('grid').appendChild(b);
+});
+function show(x){document.getElementById('menu').style.display=x?'none':'flex';document.getElementById('moves').style.display=x?'flex':'none'}
+function mega(){isM=!isM;const b=document.getElementById('mbtn');b.style.background=isM?'#d50000':'#e65100';b.innerHTML=`💍 OMNI RING<br>MEGA: ${isM?'ON!':'OFF'}`}
+async function send(a){
+  document.getElementById('dlg').innerText='Selected: '+a;
+  try{await fetch(`${p.get('api')}/submit_move`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:p.get('chat_id'),user_id:uid,action:a})})}catch(e){}
+  tg.close();
+}
+</script>
+</body>
+</html>
